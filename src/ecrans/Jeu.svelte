@@ -6,7 +6,7 @@
   import { srcAvatar } from '../lib/avatars.js';
   import { jeux, defis, aleatoires, lecture, trouverMatiere, normaliser, ALEATOIRE } from '../questions/index.js';
   import { infoMatiere, enregistrerReponse, fixerNiveau, crediter, melanger, tempsChrono, niveauMax, POINTS_NIVEAU } from '../lib/progression.js';
-  import { niveauGagne, nomNiveau } from '../lib/phrases.js';
+  import { niveauGagne, titreNiveau, sensNiveau } from '../lib/phrases.js';
   import { sons, jouerFichier, prechargerFichier } from '../lib/sons.js';
   import { estTelephone } from '../lib/appareil.js';
   import Horloge from '../composants/Horloge.svelte';
@@ -50,9 +50,8 @@
   let cagnottePulse = $state(false);
   let indiceVu = $state(false);
   let indicesVus = $state(1); // Qui suis-je ? : combien d'indices sont affichés
-  let niveauOuvert = $state(false); // flèches ‹ › pour changer de niveau
-  let fermerNiveau = null;
   let champ = $state(null);
+  let boutonCompris = $state(null);
   let restant = $state(null); // secondes restantes (mode chrono)
   let debut = 0;
   let suite = null;
@@ -133,7 +132,6 @@
     if (m?.lecture) listeHistoires = true;
     sons.clic();
     mode = nouveau;
-    niveauOuvert = false;
     ecrire('gaby-mode', nouveau);
     if (m) matiereId = m.id;
     combo = 0;
@@ -141,22 +139,12 @@
     nouvelleQuestion();
   }
 
-  // Changer de niveau soi-même : ne rapporte rien (les niveaux sautés ne donnent pas de bonus)
-  function basculerNiveau() {
-    sons.clic();
-    niveauOuvert = !niveauOuvert;
-    relancerFermeture();
-  }
-  function relancerFermeture() {
-    clearTimeout(fermerNiveau);
-    if (niveauOuvert) fermerNiveau = setTimeout(() => (niveauOuvert = false), 4000);
-  }
+  // Changer de niveau soi-même (flèches ‹ › toujours affichées) : ne rapporte rien (les niveaux sautés ne donnent pas de bonus)
   function changerNiveau(ecart) {
     sons.clic();
     fixerNiveau(app.etat, matiere.id, info.niveau + ecart, maxActif);
     sauver();
     combo = 0;
-    relancerFermeture();
     nouvelleQuestion();
   }
 
@@ -219,8 +207,9 @@
         saisie = '';
         champ?.focus({ preventScroll: true });
       } else {
+        // La bonne réponse reste affichée : on passe à la suite quand on a compris (bouton « J'ai compris »)
         phase = 'faux';
-        delai = q.solution ? 5000 : q.explication ? 3000 : 1500; // le temps de lire le « car… » (ou la solution du compte est bon)
+        tick().then(() => boutonCompris?.focus({ preventScroll: true }));
       }
     }
 
@@ -251,7 +240,7 @@
     // Anglais : on entend le bon mot (ou la bonne réponse du dialogue) une fois la réponse donnée
     if (q.sonApres) {
       setTimeout(() => jouerFichier(fichier(q.sonApres)), juste ? 250 : 400);
-      if (delai !== undefined) delai = Math.max(delai, juste ? 1500 : 3000);
+      if (delai !== undefined) delai = Math.max(delai, 1500);
     }
 
     sauver();
@@ -290,8 +279,9 @@
 
   function valider(e) {
     e.preventDefault();
-    if (!saisie.trim()) return;
-    if (phase === 'question') repondre(saisie);
+    if (!saisie.trim() && phase !== 'faux') return;
+    if (phase === 'faux') nouvelleQuestion(); // Entrée = « J'ai compris »
+    else if (phase === 'question') repondre(saisie);
     else if (phase === 'recopie') {
       if (accepte(saisie)) {
         sons.clic();
@@ -580,24 +570,25 @@
       {/if}
     {:else if q}
       <div class="carte-jeu" class:defi={chrono} style="--c:{matiere.couleur}">
+        <!-- Le niveau, bien en vue : son nom et son sens, les flèches pour le changer (sauf en Aléatoire),
+             et ce qu'il reste pour monter. Un enfant trop fort pour le niveau 1 doit pouvoir monter tout de suite. -->
         <div class="niveau">
-          {#if mode === 'aleatoire'}
-            <span class="niveau-fixe">{nomNiveau(info.niveau, maxActif)}</span>
-          {:else}
-            <span class="choix-niveau">
-              {#if niveauOuvert}<button class="fleche" onclick={() => changerNiveau(-1)} disabled={info.niveau <= 1} aria-label="Niveau en dessous">‹</button>{/if}
-              <button class="niveau-btn" class:ouvert={niveauOuvert} onclick={basculerNiveau} title="Changer de niveau">{nomNiveau(info.niveau, maxActif)}</button>
-              {#if niveauOuvert}<button class="fleche" onclick={() => changerNiveau(1)} disabled={info.niveau >= maxActif} aria-label="Niveau au-dessus">›</button>{/if}
-            </span>
-          {/if}
-          <div class="barre" aria-label="Progression vers le niveau suivant">
-            {#each Array(POINTS_NIVEAU) as _, n}<span class:plein={n < info.barre}></span>{/each}
+          <div class="ligne-niveau">
+            {#if mode !== 'aleatoire'}<button class="fleche" onclick={() => changerNiveau(-1)} disabled={info.niveau <= 1} aria-label="Niveau plus facile" title="Plus facile">‹</button>{/if}
+            <span class="nom-niveau"><strong>{#if info.niveau >= maxActif}{titreNiveau(info.niveau, maxActif)}{:else}Niveau {info.niveau}<span class="sur">&nbsp;sur {maxActif - 1}</span>{/if}</strong>{#if sensNiveau(info.niveau, maxActif)}<span class="sens">&nbsp;· {sensNiveau(info.niveau, maxActif)}</span>{/if}</span>
+            {#if mode !== 'aleatoire'}<button class="fleche" onclick={() => changerNiveau(1)} disabled={info.niveau >= maxActif} aria-label="Niveau plus difficile" title="Plus difficile">›</button>{/if}
+            {#if combo >= 3}<span class="combo">🔥{combo}</span>{/if}
+            <button class="bouton-chrono" class:actif={chrono} onclick={basculerChrono} aria-pressed={chrono}
+              title={chrono ? 'Mode chrono : gains doublés. Touche pour l’arrêter' : 'Passer en mode chrono : gains doublés'}>
+              <Icone nom="chrono" taille={18} />{#if chrono}<span>×2</span>{/if}
+            </button>
           </div>
-          {#if combo >= 3}<span class="combo">🔥{combo}</span>{/if}
-          <button class="bouton-chrono" class:actif={chrono} onclick={basculerChrono} aria-pressed={chrono}
-            title={chrono ? 'Mode chrono : gains doublés. Touche pour l’arrêter' : 'Passer en mode chrono : gains doublés'}>
-            <Icone nom="chrono" taille={18} />{#if chrono}<span>×2</span>{/if}
-          </button>
+          <div class="ligne-barre">
+            <div class="barre" aria-hidden="true">
+              {#each Array(POINTS_NIVEAU) as _, n}<span class:plein={n < info.barre}></span>{/each}
+            </div>
+            <span class="reste">{info.niveau >= maxActif ? 'Bravo, tout est fini !' : `Plus que ${POINTS_NIVEAU - info.barre} pour le niveau ${info.niveau + 1 >= maxActif ? 'max' : info.niveau + 1}`}</span>
+          </div>
         </div>
 
         {#if chrono && limite}
@@ -688,6 +679,9 @@
         {/if}
         {#if phase === 'faux' && q.explication}
           <p class="explication">{q.explication}</p>
+        {/if}
+        {#if phase === 'faux'}
+          <button class="bouton jaune compris" bind:this={boutonCompris} onclick={() => { sons.clic(); nouvelleQuestion(); }}>J’ai compris</button>
         {/if}
         {#if q.partage && phase !== 'question'}
           <!-- Divisions : le partage dessiné après la réponse, une part (ou un paquet) par case -->
@@ -925,7 +919,16 @@
     border-radius: 1.4rem; padding: 1rem; display: flex; flex-direction: column; gap: 0.9rem;
     box-shadow: 0 6px 0 rgba(0, 0, 0, 0.3); border-top: 5px solid var(--c);
   }
-  .niveau { display: flex; align-items: center; gap: 0.6rem; font-weight: 600; font-size: 0.95rem; }
+  .niveau { display: flex; flex-direction: column; gap: 0.5rem; }
+  .ligne-niveau { display: flex; align-items: center; gap: 0.4rem; font-size: 1.15rem; }
+  .nom-niveau { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .nom-niveau strong { font-weight: 700; }
+  .nom-niveau .sens { color: var(--c); font-weight: 600; }
+  .ligne-niveau .bouton-chrono { margin-left: auto; }
+  /* petit téléphone : « Niveau 2 · Facile », sans « sur 5 », pour que tout tienne sur la ligne */
+  @media (max-width: 380px) { .nom-niveau .sur { display: none; } .ligne-niveau { font-size: 1.05rem; } }
+  .ligne-barre { display: flex; align-items: center; gap: 0.6rem; }
+  .reste { flex: none; color: var(--doux); font-size: 0.85rem; }
   /* Hauteur constante, celle de l'exercice le plus haut (l'horloge) : changer d'atelier ne fait rien sauter.
      Les exercices plus courts se centrent dans la carte. */
   .carte-jeu:not(.lecture) { min-height: 29.5rem; }
@@ -934,22 +937,16 @@
   .carte-jeu:not(.lecture) > .niveau:has(+ .minuteur) { margin-bottom: 0; }
   .carte-jeu:not(.lecture) > .minuteur { margin-bottom: auto; margin-top: 0; }
   .carte-jeu:not(.lecture) > :last-child { margin-bottom: auto; }
-  .barre { flex: 1; display: flex; gap: 3px; }
-  .niveau-fixe { white-space: nowrap; }
-  .choix-niveau { display: inline-flex; align-items: center; gap: 0.25rem; flex: none; }
-  .niveau-btn {
-    appearance: none; border: 0; cursor: pointer; font: inherit; font-weight: 600; color: var(--texte); white-space: nowrap;
-    background: rgba(255, 255, 255, 0.1); border-radius: 999px; padding: 0.25rem 0.7rem;
-  }
-  .niveau-btn.ouvert { background: var(--c); color: #1a1033; }
+  .barre { flex: 1; min-width: 5rem; display: flex; gap: 3px; }
   .fleche {
-    appearance: none; border: 0; cursor: pointer; width: 2rem; height: 2rem; border-radius: 50%; font-size: 1.4rem; font-weight: 700;
+    flex: none; appearance: none; border: 0; cursor: pointer; width: 2.2rem; height: 2.2rem; border-radius: 50%; font-size: 1.4rem; font-weight: 700;
     line-height: 1; background: rgba(255, 255, 255, 0.15); color: var(--texte); display: grid; place-items: center;
   }
   .fleche:disabled { opacity: 0.3; cursor: default; }
   .barre span { flex: 1; height: 0.55rem; border-radius: 999px; background: rgba(255, 255, 255, 0.13); transition: background 0.3s; }
   .barre .plein { background: var(--c); }
   .combo { color: var(--orange); font-weight: 700; }
+  .compris { align-self: center; padding-inline: 2rem; }
   .bouton-chrono {
     appearance: none; flex: none; cursor: pointer; display: inline-flex; align-items: center; gap: 0.25rem;
     border: 2px solid rgba(255, 255, 255, 0.18); background: transparent; color: var(--doux);

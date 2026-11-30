@@ -12,6 +12,10 @@ Les changements visibles, version par version. Le détail est dans l'historique 
   - **Devinettes** : charades et devinettes ;
   - **Qui suis-je ?** : des indices un par un ; trouvé avec tous les indices, la moitié du gain ;
   - **Le petit bac** : un mot d'une catégorie qui commence par une lettre (« Un animal en L »), parmi 1 300 mots acceptés.
+- **Le niveau bien en vue** : « Niveau 2 sur 5 · Facile », les flèches ‹ › toujours affichées pour le changer,
+  et ce qu'il reste à faire (« Plus que 7 pour le niveau 3 »).
+- **« J'ai compris »** : quand l'app donne la réponse après une erreur, elle attend ce bouton au lieu de passer seule
+  à la question suivante.
 
 ## 1.0.0 (2026-11-23)
 
