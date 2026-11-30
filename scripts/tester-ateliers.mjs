@@ -27,7 +27,25 @@ for (const m of matieres) {
         if (!q.choix.map(String).includes(String(q.reponse))) signaler(m, niveau, q, 'la bonne réponse n’est pas parmi les choix');
         if (new Set(q.choix.map(String)).size !== q.choix.length) signaler(m, niveau, q, 'deux choix identiques');
         if (q.choix.length < 2 || (m.id !== 'homophones' && q.choix.length !== 4)) signaler(m, niveau, q, `${q.choix.length} choix`);
+      } else if (m.compte) {
+        // le compte est bon : la solution part du tirage et tombe sur la cible
+        const reste = [...q.nombres];
+        for (const e of q.solution) {
+          for (const x of [e.a, e.b]) { const i = reste.indexOf(x); if (i < 0) signaler(m, niveau, q, `${x} n’est pas disponible`); else reste.splice(i, 1); }
+          reste.push(e.r);
+        }
+        if (q.solution.at(-1)?.r !== q.cible) signaler(m, niveau, q, 'la solution ne tombe pas sur la cible');
+        if (q.nombres.includes(q.cible)) signaler(m, niveau, q, 'la cible est déjà dans le tirage');
+      } else if (m.lettres) {
+        // le mot mélangé : ses lettres (et la première, si elle est donnée) refont bien le mot
+        const tri = (x) => [...x].sort().join('');
+        if (tri((q.donnee ?? '') + q.lettres.join('')) !== tri(q.reponse)) signaler(m, niveau, q, 'les lettres ne refont pas le mot');
+        if (q.lettres.length > 2 && q.lettres.join('') === [...q.reponse].slice(q.donnee ? 1 : 0).join('')) signaler(m, niveau, q, 'lettres pas mélangées');
       } else if (!m.clavier) signaler(m, niveau, q, 'pas de choix et pas de clavier');
+      // petit bac : l'exemple donné est bien accepté, même sans accents ni majuscule, avec un article ou au pluriel
+      if (q.trouver) for (const v of [q.reponse, q.reponse.normalize('NFD').replace(/[\u0300-\u036f]/g, ''), ...(/^(le|la|les) /i.test(q.reponse) ? [] : [`le ${q.reponse}`]), ...(/[sx]$/.test(q.reponse) ? [] : [`${q.reponse}s`.toUpperCase()])]) {
+        if (!q.trouver(v)) signaler(m, niveau, q, `« ${v} » refusé`);
+      }
     }
     vues.push(differentes.size);
   }

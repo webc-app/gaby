@@ -21,13 +21,20 @@ import vocabulaire from './vocabulaire.js';
 import nombres from './nombres.js';
 import mesures from './mesures.js';
 import problemes from './problemes.js';
+import intrus from './intrus.js';
+import devinettes from './devinettes.js';
+import suites from './suites.js';
+import quisuisje from './quisuisje.js';
+import anagrammes from './anagrammes.js';
+import compte from './compte.js';
+import petitbac from './petitbac.js';
 
 // Les ateliers à toucher : maths, français et anglais.
 export const jeux = [tables, divisions, synonymes, homophones, present, futur, conjugaison, passeCompose, grammaire, vocabulaire, heure, anglais];
 // Les autres ateliers (même règle que tous : bonne réponse = gain, et le mode chrono possible partout).
-export const defis = [dictee, capitales, drapeaux, calcul, nombres, mesures, problemes, culture, echecs, route];
-// Aléatoire : tous les ateliers courts mélangés (ni la lecture, ni la dictée, ni les problèmes, plus longs)
-export const aleatoires = [...jeux, capitales, drapeaux, calcul, nombres, mesures, culture, echecs, route];
+export const defis = [dictee, capitales, drapeaux, calcul, nombres, mesures, problemes, culture, echecs, route, intrus, devinettes, suites, quisuisje, anagrammes, compte, petitbac];
+// Aléatoire : tous les ateliers courts mélangés (ni la lecture, ni la dictée, ni les problèmes, ni le compte est bon, plus longs)
+export const aleatoires = [...jeux, capitales, drapeaux, calcul, nombres, mesures, culture, echecs, route, intrus, devinettes, suites, quisuisje, anagrammes];
 // La lecture : à part, elle rapporte quand toutes les questions sont justes.
 export { lecture };
 export const matieres = [...jeux, ...defis, lecture];
@@ -42,6 +49,7 @@ export const rubriques = [
   { titre: 'Conjugaison', ateliers: [present, futur, conjugaison, passeCompose] },
   { titre: 'Anglais', ateliers: [anglais] },
   { titre: 'Découvertes', ateliers: [capitales, drapeaux, culture, route, echecs, lecture] },
+  { titre: 'Jeux', ateliers: [intrus, suites, anagrammes, compte, devinettes, quisuisje, petitbac] },
 ];
 
 export const trouverMatiere = (id) => matieres.find((m) => m.id === id) ?? matieres[0];

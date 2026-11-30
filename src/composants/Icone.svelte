@@ -111,6 +111,39 @@
   {:else if nom === 'anglais'}
     <path d="M5 4.5 H19 A2 2 0 0 1 21 6.5 V14.5 A2 2 0 0 1 19 16.5 H11 L6.5 20 V16.5 H5 A2 2 0 0 1 3 14.5 V6.5 A2 2 0 0 1 5 4.5 Z" />
     <text x="12" y="13.6" text-anchor="middle" font-size="8" font-weight="800" fill="currentColor" stroke="none" font-family="system-ui, sans-serif">EN</text>
+  {:else if nom === 'intrus'}
+    <!-- trois ronds pareils et un carré : celui qui ne va pas -->
+    <circle cx="7" cy="7" r="3" /><circle cx="17" cy="7" r="3" /><circle cx="7" cy="17" r="3" />
+    <rect x="14" y="14" width="6" height="6" rx="1" fill="currentColor" />
+  {:else if nom === 'suites'}
+    <!-- des marches qui montent, et la suivante en pointillés -->
+    <path d="M3.5 20 H7.5 V15.5 H11.5 V11 H15.5" />
+    <path d="M15.5 11 V6.5 H20.5" stroke-dasharray="2 2.6" />
+  {:else if nom === 'anagrammes'}
+    <!-- trois lettres sur des tuiles, une de travers -->
+    <rect x="2.5" y="8" width="6" height="8" rx="1.4" />
+    <rect x="9" y="8" width="6" height="8" rx="1.4" transform="rotate(-14 12 12)" />
+    <rect x="15.5" y="8" width="6" height="8" rx="1.4" />
+  {:else if nom === 'compte'}
+    <!-- une cible, et un plus -->
+    <circle cx="10" cy="14" r="6.5" /><circle cx="10" cy="14" r="2.3" />
+    <path d="M18 3 V9 M15 6 H21" />
+  {:else if nom === 'petitbac'}
+    <!-- une grille de petit bac : une lettre et des colonnes -->
+    <rect x="3.5" y="4" width="17" height="16" rx="2.5" />
+    <path d="M9.5 4 V20 M3.5 10 H20.5" />
+    <path d="M5 8.5 L6.5 5.5 L8 8.5 M5.6 7.4 H7.4" stroke-width="1.4" />
+  {:else if nom === 'quisuisje'}
+    <!-- une silhouette, et un point d'interrogation -->
+    <circle cx="9" cy="8" r="3.5" />
+    <path d="M3 20 C 3 15.5 5.7 13.5 9 13.5 C 12.3 13.5 15 15.5 15 20" />
+    <path d="M17 6.5 C 17 5.3 17.9 4.5 19 4.5 C 20.1 4.5 21 5.3 21 6.4 C 21 7.8 19 8 19 9.6" />
+    <circle cx="19" cy="12.2" r="0.9" fill="currentColor" stroke="none" />
+  {:else if nom === 'devinettes'}
+    <!-- une bulle avec un point d'interrogation -->
+    <path d="M12 3.5 C 16.7 3.5 20.5 6.6 20.5 10.5 C 20.5 14.4 16.7 17.5 12 17.5 C 11.3 17.5 10.6 17.4 9.9 17.3 L 5.5 20 L 6.5 15.6 C 4.6 14.3 3.5 12.5 3.5 10.5 C 3.5 6.6 7.3 3.5 12 3.5 Z" />
+    <path d="M10 8.6 C 10 7.4 10.9 6.6 12 6.6 C 13.1 6.6 14 7.4 14 8.4 C 14 9.8 12 10 12 11.6" />
+    <circle cx="12" cy="14.2" r="1" fill="currentColor" stroke="none" />
   {:else if nom === 'ecouter'}
     <path d="M4 9.5 H7.5 L12 5.5 V18.5 L7.5 14.5 H4 Z" />
     <path d="M15.5 9 C 16.7 10.6 16.7 13.4 15.5 15 M18.3 6.5 C 20.8 9.6 20.8 14.4 18.3 17.5" />

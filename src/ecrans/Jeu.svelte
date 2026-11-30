@@ -13,6 +13,8 @@
   import Visuel from '../composants/Visuel.svelte';
   import Icone from '../composants/Icone.svelte';
   import Tiroir from '../composants/Tiroir.svelte';
+  import Lettres from '../composants/Lettres.svelte';
+  import Compte from '../composants/Compte.svelte';
   import C from 'virtual:contenu';
 
   let { aller } = $props();
@@ -47,6 +49,7 @@
   let pieces = $state([]); // « +0,10 € » / « −0,05 € » qui s'envolent de la tirelire
   let cagnottePulse = $state(false);
   let indiceVu = $state(false);
+  let indicesVus = $state(1); // Qui suis-je ? : combien d'indices sont affichés
   let niveauOuvert = $state(false); // flèches ‹ › pour changer de niveau
   let fermerNiveau = null;
   let champ = $state(null);
@@ -89,6 +92,8 @@
     rate = null;
     saisie = '';
     indiceVu = false;
+    indicesVus = 1;
+    bienEcrit = null;
     debut = performance.now();
     limite = chrono ? tempsChrono(app.etat, matiere) : null;
     restant = limite;
@@ -167,13 +172,18 @@
   // Une réponse juste ; en dictée, « oe » vaut « œ » (pas de touche œ sur un clavier d'ordinateur)
   const sansOe = (t) => (matiere.id === 'dictee' ? normaliser(t).replace(/œ/g, 'oe') : normaliser(t));
   const memeReponse = (a, b) => sansOe(a) === sansOe(b);
+  // Une réponse acceptée : la bonne, ou une des bonnes (q.reponses : le mot mélangé, le petit bac)
+  // (q.trouver : le petit bac cherche lui-même le mot dans sa liste)
+  const accepte = (v) => (q.trouver ? !!q.trouver(v) : (q.reponses ?? [q.reponse]).some((r) => memeReponse(v, r)));
+  // Petit bac : un mot accepté sans ses accents (« elephant ») ; on montre comment il s'écrit
+  let bienEcrit = $state(null);
 
   function repondre(valeur) {
     if (phase !== 'question' || !q) return;
-    const juste = valeur !== null && memeReponse(valeur, q.reponse);
+    const juste = valeur !== null && accepte(valeur);
     // Deuxième chance : à la première erreur, rien n'est compté et on réessaie (au clavier, on corrige ce qu'on a écrit).
     // Pas en mode chrono, ni quand il n'y a que deux choix (le second essai serait donné).
-    if (!juste && rate === null && !chrono && (matiere.clavier || q.choix?.length > 2)) {
+    if (!juste && rate === null && !chrono && (matiere.clavier || matiere.lettres || q.choix?.length > 2)) {
       rate = String(valeur);
       combo = 0;
       sons.oups();
@@ -183,11 +193,13 @@
       }
       return;
     }
-    const rattrapage = rate !== null;
+    // Qui suis-je ? : trouvé avec tous les indices, la moitié du gain (comme au deuxième essai)
+    const tousIndices = !!q.indices && indicesVus >= q.indices.length;
+    const rattrapage = rate !== null || tousIndices;
     clearInterval(horloge);
     const temps = Math.min((performance.now() - debut) / 1000, 60);
     const avant = app.etat.tirelire.solde;
-    const ev = enregistrerReponse(app.etat, matiere, { cle: q.cle, juste, temps }, { aleatoire: mode === 'aleatoire', chrono, rattrapage });
+    const ev = enregistrerReponse(app.etat, matiere, { cle: q.cle, juste, temps }, { aleatoire: mode === 'aleatoire', chrono, rattrapage, motifDemi: rate === null && tousIndices ? 'tous les indices' : '2e essai' });
     choisi = valeur === null ? null : String(valeur);
     let delai;
 
@@ -197,16 +209,18 @@
       if (!rattrapage && combo % 5 === 0) setTimeout(sons.combo, 120);
       phase = 'juste';
       delai = q.partage ? 1800 : 650; // le temps de voir le partage dessiné
+      const mot = q.trouver?.(valeur);
+      if (mot && normaliser(mot) !== normaliser(valeur)) { bienEcrit = mot; delai = 2000; }
     } else {
       combo = 0;
       sons.oups();
-      if (matiere.clavier) {
+      if (matiere.clavier && matiere.recopie !== false) {
         phase = 'recopie';
         saisie = '';
         champ?.focus({ preventScroll: true });
       } else {
         phase = 'faux';
-        delai = q.explication ? 3000 : 1500; // le temps de lire le « car… »
+        delai = q.solution ? 5000 : q.explication ? 3000 : 1500; // le temps de lire le « car… » (ou la solution du compte est bon)
       }
     }
 
@@ -279,7 +293,7 @@
     if (!saisie.trim()) return;
     if (phase === 'question') repondre(saisie);
     else if (phase === 'recopie') {
-      if (memeReponse(saisie, q.reponse)) {
+      if (accepte(saisie)) {
         sons.clic();
         phase = 'juste';
         suite = setTimeout(nouvelleQuestion, 600);
@@ -608,6 +622,25 @@
             {#if q.drapeau}<Visuel type="drapeau" src={q.drapeau} taille={tailleVisuel} />{:else}<Visuel type={q.visuel.type} id={q.visuel.id} src={q.visuel.src} taille={tailleVisuel} />{/if}
           </div>
           <p class="consigne forte">{q.consigne}</p>
+        {:else if q.lettre}
+          <!-- Petit bac : la catégorie et la lettre -->
+          <div class="question">{q.categorie} en <mark>{q.lettre}</mark></div>
+          <p class="consigne">Écris un mot qui commence par {q.lettre}</p>
+        {:else if matiere.lettres}
+          <p class="consigne">Remets les lettres dans l’ordre</p>
+        {:else if matiere.compte}
+          <p class="consigne">Calcule pour arriver à ce nombre</p>
+        {:else if q.indices}
+          <!-- Qui suis-je ? : les indices donnés jusqu'ici (tous une fois la réponse donnée) -->
+          {@const vus = phase === 'question' ? indicesVus : q.indices.length}
+          <ol class="indices">
+            {#each q.indices.slice(0, vus) as indice, i}<li class:dernier={i === vus - 1}>{fin(indice)}</li>{/each}
+          </ol>
+          {#if phase === 'question' && indicesVus < q.indices.length}
+            <button class="demande-indice" onclick={() => { sons.clic(); indicesVus++; }}>💡 Un autre indice</button>
+          {:else if phase === 'question'}
+            <p class="consigne">Qui suis-je ?</p>
+          {/if}
         {:else if q.consigne && !q.phrase && !q.horloge}
           <div class="question">{fin(q.consigne)}</div>
           {#if q.son}<button class="reecouter" onclick={() => jouerFichier(fichier(q.son))} aria-label="Réécouter"><Icone nom="ecouter" taille={26} /></button>{/if}
@@ -628,6 +661,10 @@
             <div class="question"><mark>{q.grand}</mark> = <mark class="trou">{trou}</mark></div>
           {/if}
           <p class="consigne">{q.texte}</p>
+        {:else if q.suite}
+          <!-- Les suites : les nombres, et la case à trouver (au bout ou au milieu) -->
+          <div class="question suite">{#each q.suite as t, i}{#if t === null}<mark class="trou">{phase !== 'question' ? q.reponse : '?'}</mark>{:else}<span>{t}</span>{/if}{#if i < q.suite.length - 1}<span class="virgule">,</span>{' '}{/if}{/each}</div>
+          <p class="consigne">{q.texte}</p>
         {:else if q.grand}
           <div class="question" class:avec-drapeau={q.petitDrapeau}>{#if q.petitDrapeau}<img class="drapeau petit" src={q.petitDrapeau} alt="" />{/if}{#if imageDe(q.grand)}<Visuel type="fichier" src={imageDe(q.grand)} taille={tailleVisuel} />{:else}{q.grand}{/if}</div>
           <p class="consigne">{q.texte}</p>
@@ -641,7 +678,10 @@
         {/if}
 
         {#if rate !== null && phase === 'question'}
-          <p class="encore">{matiere.id === 'dictee' && memeSansAccents(rate, q.reponse) ? 'Presque ! Vérifie les accents.' : 'Essaie encore !'}</p>
+          <p class="encore">{q.pourquoi ? q.pourquoi(rate) : matiere.id === 'dictee' && memeSansAccents(rate, q.reponse) ? 'Presque ! Vérifie les accents.' : 'Essaie encore !'}</p>
+        {/if}
+        {#if bienEcrit && phase === 'juste'}
+          <p class="explication">Bravo ! Ça s’écrit : <strong>{bienEcrit}</strong></p>
         {/if}
         {#if phase === 'recopie'}
           <p class="correction" class:cursive={matiere.id === 'dictee'}>{q.reponse}</p>
@@ -654,13 +694,17 @@
           <div class="partage">{#each q.partage as part}<span>{part}</span>{/each}</div>
         {/if}
 
-        {#if matiere.clavier}
+        {#if matiere.compte}
+          {#key q}<Compte nombres={q.nombres} cible={q.cible} ops={q.ops} etat={phase} onvalider={repondre} onabandon={() => repondre(null)} />{/key}
+        {:else if matiere.lettres}
+          {#key q}<Lettres lettres={q.lettres} donnee={q.donnee} etat={phase} onvalider={repondre} />{/key}
+        {:else if matiere.clavier}
           <form onsubmit={valider}>
             <input
               bind:this={champ}
               bind:value={saisie}
               type="text"
-              inputmode={matiere.id === 'dictee' && tactile ? 'none' : matiere.clavier}
+              inputmode={matiere.clavier === 'text' && tactile ? 'none' : matiere.clavier}
               pattern={matiere.clavier === 'numeric' ? '[0-9]*' : undefined}
               enterkeyhint="go"
               autocomplete="off"
@@ -673,7 +717,7 @@
             />
             <button class="ok" disabled={!saisie.trim() || phase === 'juste'}>OK</button>
           </form>
-          {#if matiere.id === 'dictee' && tactile}
+          {#if matiere.clavier === 'text' && tactile}
             <!-- Écran tactile : notre clavier à nous (AZERTY, accents compris), à la place de celui du système,
                  qui cache l'exercice, corrige les mots tout seul et propose des suggestions -->
             <div class="clavier-dictee" aria-label="Clavier">
@@ -956,6 +1000,12 @@
   /* Capitales : le drapeau toujours à côté du nom du pays ; un nom long passe sur deux lignes, le drapeau reste à côté */
   /* posé sur la ligne d'écriture (centré, il paraît trop haut : Andika laisse beaucoup de place sous les lettres) ;
      sur deux lignes, sur la dernière (« last baseline », sinon la première) */
+  /* une suite : les nombres restent entiers (jamais coupés), la ligne se replie entre deux nombres */
+  .question.suite span, .question.suite mark { white-space: nowrap; }
+  .question.suite .virgule { color: var(--doux); }
+  /* Qui suis-je ? : les indices les uns sous les autres, le dernier venu en clair */
+  .indices { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.45rem; text-align: center; font-size: 1.25rem; line-height: 1.35; color: var(--doux); }
+  .indices li.dernier { color: var(--texte); font-size: var(--enonce); }
   .question.avec-drapeau { display: flex; align-items: baseline; align-items: last baseline; justify-content: center; gap: 0.35em; }
   .drapeau.petit { flex-shrink: 0; margin: 0; height: 0.6em; width: auto; aspect-ratio: 3 / 2; border-radius: 0.1em; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.3)); }
   .consigne.forte { color: var(--texte); font-size: var(--enonce); line-height: 1.4; margin: 0; } /* la question sous une image : c'est l'énoncé */

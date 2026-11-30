@@ -61,17 +61,18 @@ export function tempsChrono(etat, matiere) {
  * Enregistre une réponse et ce qu'elle rapporte. Une seule règle pour tous les ateliers :
  * bonne réponse = gain (le double en mode chrono), erreur ou temps écoulé = rien. Jamais de perte.
  * Deuxième chance (rattrapage) : juste au second essai = la moitié du gain, et le niveau ne bouge pas (ni point, ni erreur) ;
- * la question reste comptée comme ratée, pour revenir plus souvent.
+ * la question reste comptée comme ratée, pour revenir plus souvent. Pareil pour Qui suis-je ? trouvé avec tous les indices
+ * (motifDemi : la ligne du journal de la tirelire).
  * Chaque nouveau niveau rapporte un bonus. Renvoie { gain, montee?: { niveau, nouveau, bonus }, descente?: { niveau } }.
  */
-export function enregistrerReponse(etat, matiere, { cle, juste, temps }, { aleatoire = false, chrono = false, rattrapage = false } = {}) {
+export function enregistrerReponse(etat, matiere, { cle, juste, temps }, { aleatoire = false, chrono = false, rattrapage = false, motifDemi = '2e essai' } = {}) {
   const r = etat.reglages;
 
   if (rattrapage && juste) {
     etat.stats.reponses++;
     noterFait(etat, cle, false);
     ((etat.jours[jourCle()] ??= {})[matiere.id] ??= { ok: 0, ko: 0 }).ko++;
-    return { gain: r.gainReponse ? crediter(etat, Math.round(r.gainReponse / 2), `${matiere.nom} · 2e essai`) : 0 };
+    return { gain: r.gainReponse ? crediter(etat, Math.round(r.gainReponse / 2), `${matiere.nom} · ${motifDemi}`) : 0 };
   }
 
   etat.stats.reponses++;

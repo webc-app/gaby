@@ -17,6 +17,7 @@ Essayer : [www.gaby.webc.fr](https://www.gaby.webc.fr)
   (présent, futur, imparfait, passé composé).
 - **Anglais** : vocabulaire et petites phrases, lus par une voix anglaise.
 - **Découvertes** : capitales, drapeaux, culture générale, code de la route, échecs, et des fables et contes à lire.
+- **Jeux** : l'intrus, les suites logiques, le mot mélangé, le compte est bon, charades et devinettes, qui suis-je ?, le petit bac.
 
 Chaque bonne réponse remplit une **tirelire** virtuelle. Une erreur ne coûte jamais rien. L'enfant encaisse quand il
 veut, avec l'accord d'un parent : chaque famille fixe ses propres règles, et les parents peuvent ajouter ou retirer de

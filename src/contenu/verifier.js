@@ -20,7 +20,9 @@ export const EXERCICES_CALCUL = {
   'additions a retenue': 'add100', 'soustractions a retenue': 'sous100', suites: 'suite', 'ajouter 9 ou 11': 'neuf11',
   fractions: 'fractions', decimaux: 'decimaux', '× 10 avec des decimaux': 'x10decimaux', 'x 10 avec des decimaux': 'x10decimaux',
 };
-const EXERCICES_DIVISION = ['partager', 'paquets', 'famille', 'calcul', 'reste'];
+// Les suites (suites.md) : ce qu'on écrit après « Suite : » → la sorte de suite que fabrique src/questions/suites.js
+export const SUITES = { 'en avancant': 'plus', 'en reculant': 'moins', 'en multipliant': 'fois', 'sauts qui grandissent': 'grandit', 'deux sauts': 'deux' };
+const EXERCICES_DIVISION =['partager', 'paquets', 'famille', 'calcul', 'reste'];
 const MAX_NIVEAUX = 9;
 // Les fichiers image (contenu/images/) : formats acceptés et poids maximal, pour que l'app reste rapide
 export const IMAGE_FORMATS = ['jpg', 'jpeg', 'png', 'svg', 'webp'];
@@ -281,6 +283,37 @@ const ATELIERS = {
     return { items: items.map(({ ligne, ...x }) => x) };
   },
 
+  quisuisje(fiches, err) {
+    const items = [];
+    for (const f of fiches) {
+      const c = champs(f, err, { indice: '2-4', bonne: 1, mauvaise: 3, explication: '?' });
+      if (!c) continue;
+      verifierChoix(f, err, c.bonne, c.mauvaise);
+      for (const i of c.indice) if (i.length > 90) err(f.ligne, `indice trop long pour un téléphone (${i.length} caractères, 90 au plus) : « ${i} »`);
+      items.push({ niveau: f.niveau, theme: f.groupe ?? 'Divers', indices: c.indice, bonne: c.bonne, mauvaises: c.mauvaise, explication: c.explication ?? null, ligne: f.ligne });
+    }
+    doublons(items, (x) => x.bonne, err, 'réponse');
+    return { items: items.map(({ ligne, ...x }) => x) };
+  },
+
+  petitbac(fiches, err) {
+    const categories = new Map();
+    for (const f of fiches) {
+      if (!f.element) { err(f.ligne, 'au petit bac, un mot par ligne commençant par « - »'); continue; }
+      if (!f.groupe) { err(f.ligne, 'chaque mot doit être sous sa catégorie (« ### Un animal »)'); continue; }
+      const c = categories.get(f.groupe) ?? { nom: f.groupe, niveau: f.niveau, mots: [], ligne: f.ligne };
+      categories.set(f.groupe, c);
+      if (f.niveau !== c.niveau) err(f.ligne, `la catégorie « ${f.groupe} » est déjà au niveau ${c.niveau} : la garder en un seul endroit`);
+      if (!/^[\p{L}][\p{L} ’'-]*$/u.test(f.element)) err(f.ligne, `« ${f.element} » : seulement des lettres, des espaces, des traits d’union et des apostrophes`);
+      c.mots.push({ mot: f.element, ligne: f.ligne });
+    }
+    for (const c of categories.values()) {
+      doublons(c.mots, (m) => sansAccent(m.mot).replace(/-/g, ' '), err, 'mot');
+      if (c.mots.length < 20) err(c.ligne, `la catégorie « ${c.nom} » n’a que ${c.mots.length} mots : il en faut au moins 20`);
+    }
+    return { categories: [...categories.values()].map(({ ligne, mots, ...c }) => ({ ...c, mots: mots.map((m) => m.mot) })) };
+  },
+
   anglais(fiches, err, outils) {
     const mots = [];
     const dialogues = [];
@@ -371,6 +404,60 @@ const ATELIERS = {
     return { reglages: niveaux.slice(1) };
   },
 
+  suites(fiches, err) {
+    const niveaux = [];
+    for (const f of fiches) {
+      const c = champs(f, err, { suite: 1, sauts: 1, "jusqu'a": '?', 'jusqu’a': '?', 'trou au milieu': '?' });
+      if (!c) continue;
+      const sorte = SUITES[sansAccent(c.suite)];
+      if (!sorte) { err(f.ligne, `Suite : ${Object.keys(SUITES).join(', ')}`); continue; }
+      const sauts = lireNombres(c.sauts);
+      if (!sauts?.length || sauts.some((s) => s < 1)) { err(f.ligne, 'Sauts : des nombres, par exemple « 2, 5, 10 » ou « 1 à 5 »'); continue; }
+      if (sorte === 'fois' && sauts.some((s) => s < 2)) { err(f.ligne, 'en multipliant, les sauts commencent à 2 (× 2)'); continue; }
+      if (sorte === 'deux' && sauts.length < 2) { err(f.ligne, 'deux sauts : il faut au moins 2 nombres dans Sauts'); continue; }
+      const jusque = c["jusqu'a"] ?? c['jusqu’a'];
+      const max = jusque ? Number(jusque.replace(/\s/g, '')) : 100;
+      if (!(max >= 10 && max <= 100000)) { err(f.ligne, 'Jusqu’à : un nombre, par exemple « 100 »'); continue; }
+      const milieu = c['trou au milieu'] ? Number(c['trou au milieu'].replace(/[^\d]/g, '')) : 0;
+      if (!(milieu >= 0 && milieu <= 100)) err(f.ligne, 'Trou au milieu : un pourcentage, par exemple « 30 % »');
+      (niveaux[f.niveau] ??= []).push({ sorte, sauts, max, milieu: milieu / 100 });
+    }
+    return { reglages: niveaux.slice(1) };
+  },
+
+  compte(fiches, err) {
+    const niveaux = [];
+    const OPS = { '+': '+', '-': '−', '−': '−', x: '×', '×': '×', '*': '×', '÷': '÷', ':': '÷', '/': '÷' };
+    for (const f of fiches) {
+      const c = champs(f, err, { nombres: 1, 'grands nombres': '?', operations: 1, calculs: 1, 'cible max': 1 });
+      if (!c) continue;
+      const nombres = Number(c.nombres), grands = Number(c['grands nombres'] ?? 0), calculs = Number(c.calculs), max = Number(c['cible max'].replace(/\s/g, ''));
+      const ops = [...new Set(c.operations.split(/[,\s]+/).filter(Boolean).map((o) => OPS[o.toLowerCase()]))];
+      if (!(nombres >= 2 && nombres <= 6)) { err(f.ligne, 'Nombres : combien de nombres dans le tirage, de 2 à 6'); continue; }
+      if (!(grands >= 0 && grands <= nombres - 1)) { err(f.ligne, `Grands nombres : de 0 à ${nombres - 1}`); continue; }
+      if (!ops.length || ops.includes(undefined)) { err(f.ligne, 'Opérations : parmi +, −, ×, ÷ (séparées par des virgules)'); continue; }
+      if (!(calculs >= 1 && calculs <= nombres - 1 && calculs <= 4)) { err(f.ligne, `Calculs : de 1 à ${Math.min(4, nombres - 1)} (un de moins que de nombres)`); continue; }
+      if (!(max >= 10 && max <= 1000)) { err(f.ligne, 'Cible max : de 10 à 1 000'); continue; }
+      if (niveaux[f.niveau]) err(f.ligne, `le niveau ${f.niveau} a déjà sa fiche`);
+      niveaux[f.niveau] = { nombres, grands, ops, calculs, max };
+    }
+    return { reglages: niveaux.slice(1) };
+  },
+
+  anagrammes(fiches, err) {
+    const niveaux = [];
+    for (const f of fiches) {
+      const c = champs(f, err, { lettres: 1, 'premiere lettre': '?' });
+      if (!c) continue;
+      const lettres = lireNombres(c.lettres);
+      if (!lettres?.length || lettres.some((n) => n < 3 || n > 20)) { err(f.ligne, 'Lettres : la longueur des mots, de 3 à 20, par exemple « 5 » ou « 7 à 8 »'); continue; }
+      if (c['premiere lettre'] && !/^donn[ée]e$/i.test(c['premiere lettre'])) err(f.ligne, 'Première lettre : « donnée » (ou rien du tout)');
+      if (niveaux[f.niveau]) err(f.ligne, `le niveau ${f.niveau} a déjà sa fiche`);
+      niveaux[f.niveau] = { lettres, premiere: !!c['premiere lettre'] };
+    }
+    return { reglages: niveaux.slice(1) };
+  },
+
   calcul(fiches, err) {
     const niveaux = [];
     for (const f of fiches) {
@@ -432,8 +519,8 @@ for (const [id, temps] of Object.entries(FICHIERS)) ATELIERS[id] = verifierTemps
 // Les Échecs et le Code de la route sont des ateliers à part, avec les mêmes fiches que la Culture
 ATELIERS.echecs = ATELIERS.culture;
 ATELIERS.route = ATELIERS.culture;
-// Grammaire, Vocabulaire, Nombres, Mesures et Problèmes : encore les mêmes fiches
-for (const id of ['grammaire', 'vocabulaire', 'nombres', 'mesures', 'problemes']) ATELIERS[id] = ATELIERS.culture;
+// Grammaire, Vocabulaire, Nombres, Mesures, Problèmes, L’intrus et Devinettes : encore les mêmes fiches
+for (const id of ['grammaire', 'vocabulaire', 'nombres', 'mesures', 'problemes', 'intrus', 'devinettes']) ATELIERS[id] = ATELIERS.culture;
 
 // Les objets des divisions sont rangés à part (## Objets), hors des niveaux
 ATELIERS.divisions.horsNiveau = (f) => 'objet' in f.champs;

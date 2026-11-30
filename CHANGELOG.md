@@ -2,6 +2,17 @@
 
 Les changements visibles, version par version. Le détail est dans l'historique git.
 
+## Pas encore publié
+
+- **Une rubrique Jeux, 7 nouveaux ateliers** (30 en tout) :
+  - **L'intrus** : le mot ou le nombre qui ne va pas avec les autres, et pourquoi ;
+  - **Les suites** : le nombre qui continue ou complète une suite (+7, × 2, sauts qui grandissent…) ;
+  - **Le mot mélangé** : remettre dans l'ordre les lettres d'un mot de la dictée, en les touchant ;
+  - **Le compte est bon** : retrouver un nombre en calculant avec ceux du tirage, avec une solution si on abandonne ;
+  - **Devinettes** : charades et devinettes ;
+  - **Qui suis-je ?** : des indices un par un ; trouvé avec tous les indices, la moitié du gain ;
+  - **Le petit bac** : un mot d'une catégorie qui commence par une lettre (« Un animal en L »), parmi 1 300 mots acceptés.
+
 ## 1.0.0 (2026-11-23)
 
 Première version publique.

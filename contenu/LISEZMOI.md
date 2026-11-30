@@ -159,6 +159,27 @@ Exactement 3 questions. L’histoire ne rapporte que si les 3 réponses sont jus
   compléments à 1000, tables de 2 à 5, tables, fractions (moitié, tiers, quart d’un nombre), décimaux (2,5 + 1,8),
   × 10 avec des décimaux (3,5 × 10, 42 ÷ 10). L’enfant choisit la réponse parmi quatre.
 
+**Les jeux** :
+- **intrus.md** et **devinettes.md** : les mêmes fiches que la culture (`Question`, `Bonne`, 3 `Mauvaise`, `Explication`),
+  en groupes (`### Mots`, `### Nombres` ; `### Charades`, `### Devinettes`). Pour l’intrus, `Bonne` est l’intrus,
+  les trois `Mauvaise` vont ensemble, et l’explication dit pourquoi. Une seule raison possible : rien d’autre ne doit
+  séparer l’intrus des trois autres.
+- **quisuisje.md** : 2 à 4 `Indice` (du plus vague au plus précis, 90 caractères au plus), `Bonne`, 3 `Mauvaise`,
+  `Explication` facultative, en groupes (`### Animaux`). Les mauvaises réponses vont avec un des premiers indices,
+  jamais avec le dernier. Trouvé avec tous les indices : la moitié du gain.
+- **petitbac.md** : un groupe par catégorie (`### Un animal`), un mot accepté par ligne (`- lion`), rangé au niveau où
+  la catégorie arrive. L’app accepte un mot sans ses accents, au pluriel ou avec un article, et montre alors
+  l’orthographe. Une lettre n’est demandée que si la catégorie a assez de mots qui commencent par elle
+  (6 au niveau 1, puis 5, 4, 3 et 2). Plus les listes sont longues, moins un mot juste est refusé.
+- **suites.md** (calculé) : `Suite` (en avançant, en reculant, en multipliant, sauts qui grandissent, deux sauts),
+  `Sauts : 2, 5, 10` (les sauts, ou les multiplicateurs), `Jusqu’à : 100`, `Trou au milieu : 30 %` facultatif.
+  Plusieurs fiches dans un niveau : l’app alterne entre elles.
+- **anagrammes.md** (calculé, le mot mélangé) : les mots viennent de la dictée. `Lettres : 5` (ou `7 à 8`) et
+  `Première lettre : donnée` facultatif.
+- **compte.md** (calculé, le compte est bon) : `Nombres : 4` (de 2 à 6, pris entre 1 et 10), `Grands nombres : 1`
+  (parmi 25, 50, 75, 100), `Opérations : +, −, ×, ÷`, `Calculs : 2` (le nombre de calculs qu’il faut au moins),
+  `Cible max : 100`. L’app vérifie que chaque tirage a une solution.
+
 ## Les voix
 
 Tout ce que l’app dit à voix haute est enregistré à l’avance, une fois pour toutes : la même voix sur iPhone, iPad,
