@@ -2,7 +2,7 @@
 
 Les changements visibles, version par version. Le détail est dans l'historique git.
 
-## Pas encore publié
+## 1.1.0 (2026-11-30)
 
 - **Une rubrique Jeux, 7 nouveaux ateliers** (30 en tout) :
   - **L'intrus** : le mot ou le nombre qui ne va pas avec les autres, et pourquoi ;
