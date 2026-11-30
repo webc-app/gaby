@@ -14,6 +14,8 @@ Les changements visibles, version par version. Le détail est dans l'historique 
   - **Le petit bac** : un mot d'une catégorie qui commence par une lettre (« Un animal en L »), parmi 1 300 mots acceptés.
 - **Le niveau bien en vue** : « Niveau 2 sur 5 · Facile », les flèches ‹ › toujours affichées pour le changer,
   et ce qu'il reste à faire (« Plus que 7 pour le niveau 3 »).
+- **Rubriques repliables** dans la liste des ateliers : repliée, une rubrique montre ses icônes ; toutes repliées au départ, l'appareil retient
+  lesquelles sont ouvertes, et celle de l'atelier en cours s'ouvre toujours.
 - **« J'ai compris »** : quand l'app donne la réponse après une erreur, elle attend ce bouton au lieu de passer seule
   à la question suivante.
 

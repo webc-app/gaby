@@ -3,6 +3,7 @@
   // Il glisse depuis la droite, sous le bouton des ateliers (en haut à droite).
   // `fixe` (tablette en paysage) : la même liste, toujours affichée à gauche de l'exercice, en lignes resserrées
   // (sans la phrase) ; elle défile dans son cadre quand l'écran n'est pas assez haut.
+  import { untrack } from 'svelte';
   import { fly, fade } from 'svelte/transition';
   import { app } from '../lib/etat.svelte.js';
   import { rubriques, ALEATOIRE } from '../questions/index.js';
@@ -14,6 +15,26 @@
   const niveau = (id) => app.etat.matieres[id]?.niveau ?? 1;
   const auMax = (m) => niveau(m.id) >= niveauMax(m);
   const lectureFaite = (m) => m.textes.filter((t) => app.etat.lectures[t.titre]?.valide).length;
+
+  // Les rubriques se replient (<details>) : l'appareil retient lesquelles sont ouvertes. Au premier lancement, tout est replié ;
+  // la rubrique de l'atelier en cours est toujours ouverte. Repliée, une rubrique montre ses icônes en petit.
+  const CLE = 'gaby-rubriques';
+  let ouvertes = $state((() => { try { return JSON.parse(localStorage.getItem(CLE)) ?? {}; } catch { return {}; } })());
+  const estOuverte = (r) => ouvertes[r.titre] ?? false;
+  function basculer(r, e) {
+    ouvertes[r.titre] = e.currentTarget.open;
+    try { localStorage.setItem(CLE, JSON.stringify(ouvertes)); } catch { /* rien */ }
+  }
+  // l'atelier en cours : sa rubrique s'ouvre (à l'ouverture du tiroir, ou quand on change d'atelier)
+  // (seulement ces deux moments : ensuite, on peut la replier comme les autres)
+  $effect(() => {
+    void ouvert;
+    const id = actif;
+    untrack(() => {
+      const r = rubriques.find((r) => r.ateliers.some((m) => m.id === id));
+      if (r && !ouvertes[r.titre]) ouvertes[r.titre] = true;
+    });
+  });
 
   function fermer() { ouvert = false; }
   function choisir(m) { ouvert = false; onchoisir(m); }
@@ -41,10 +62,17 @@
 {#snippet groupes()}
   <div class="groupe">{@render ligne(ALEATOIRE)}</div>
   {#each rubriques as r}
-    <section class="groupe" aria-label={r.titre}>
-      <h3>{r.titre}</h3>
-      {#each r.ateliers as m}{@render ligne(m)}{/each}
-    </section>
+    <details class="groupe" open={estOuverte(r)} ontoggle={(e) => basculer(r, e)}>
+      <summary>
+        <svg class="chevron" viewBox="0 0 10 16" width="8" height="12" aria-hidden="true"><path d="M2 2 L8 8 L2 14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        <span class="titre-rubrique">{r.titre}</span>
+        <!-- repliée : les icônes des ateliers, pour voir ce qu'il y a dedans -->
+        <span class="apercu" aria-hidden="true">
+          {#each r.ateliers as m}<span class="mini" style="--c:{m.couleur}"><Icone nom={m.id} taille={12} /></span>{/each}
+        </span>
+      </summary>
+      <div class="lignes">{#each r.ateliers as m}{@render ligne(m)}{/each}</div>
+    </details>
   {/each}
 {/snippet}
 
@@ -69,11 +97,24 @@
     padding: calc(env(safe-area-inset-top) + 0.9rem) 0.9rem calc(env(safe-area-inset-bottom) + 0.7rem);
   }
   .defile { overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 0.6rem; min-height: 0; }
-  .groupe { flex: none; display: flex; flex-direction: column; border-radius: 1rem; background: rgba(255, 255, 255, 0.05); }
-  h3 { margin: 0; padding: 0.55rem 0.8rem 0.25rem; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--doux); }
+  .groupe { flex: none; border-radius: 1rem; background: rgba(255, 255, 255, 0.05); }
+  div.groupe, .lignes { display: flex; flex-direction: column; }
+  /* le titre d'une rubrique : on le touche pour la replier ou la déplier (le triangle du navigateur est remplacé par le nôtre) */
+  summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; min-height: 2.4rem;
+    padding: 0.35rem 0.8rem; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--doux);
+    -webkit-user-select: none; user-select: none; border-radius: 1rem;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary:active { background: rgba(255, 255, 255, 0.08); }
+  .chevron { flex: none; }
+  details[open] > summary .chevron { transform: rotate(90deg); }
+  .apercu { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-left: auto; justify-content: flex-end; }
+  details[open] > summary .apercu { display: none; }
+  .mini { width: 1.3rem; height: 1.3rem; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #1a1033; }
   .ligne {
     appearance: none; border: 0; cursor: pointer; display: flex; align-items: center; gap: 0.75rem; text-align: left;
-    width: 100%; padding: 0.5rem 0.6rem; background: transparent; color: var(--texte); font: inherit; border-radius: 1rem;
+    width: 100%; padding: 0.75rem 0.6rem; background: transparent; color: var(--texte); font: inherit; border-radius: 1rem;
   }
   /* le trait entre deux ateliers d'un même cadre */
   .ligne + .ligne { box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.1); }
@@ -101,8 +142,8 @@
   .fixe::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.25); border-radius: 3px; }
   /* chaque rubrique : un cadre translucide qui floute le décor */
   .fixe .groupe { background: color-mix(in srgb, var(--carte) 45%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
-  .fixe h3 { padding: 0.55rem 0.75rem 0.35rem; font-size: 0.72rem; line-height: 1.1; }
-  .fixe .ligne { flex: none; height: 2.5rem; padding: 0 0.6rem 0 0.45rem; gap: 0.55rem; border-radius: 0.9rem; }
+  .fixe summary { padding: 0.3rem 0.75rem; min-height: 2.1rem; font-size: 0.72rem; line-height: 1.1; }
+  .fixe .ligne { flex: none; height: 3.1rem; padding: 0 0.6rem 0 0.45rem; gap: 0.55rem; border-radius: 0.9rem; }
   .fixe .pastille { width: 1.75rem; height: 1.75rem; }
   .fixe .textes strong { font-size: 1rem; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fixe .niveau { font-size: 0.8rem; padding: 0.1rem 0.5rem; background: transparent; }
