@@ -79,6 +79,12 @@
   {:else if nom === 'culture'}
     <path d="M9 18 H15 M10 21 H14" />
     <path d="M12 3 C 8.1 3 5.5 5.9 5.5 9.3 C 5.5 11.6 6.7 13.3 8.2 14.5 C 8.8 15 9 15.5 9 16 V18 H15 V16 C 15 15.5 15.2 15 15.8 14.5 C 17.3 13.3 18.5 11.6 18.5 9.3 C 18.5 5.9 15.9 3 12 3 Z" />
+  {:else if nom === 'reconnaitre'}
+    <!-- une loupe, et une petite bête dedans -->
+    <circle cx="10" cy="10" r="6.5" />
+    <path d="M15 15 L20.5 20.5" stroke-width="2.8" />
+    <circle cx="10" cy="10.5" r="2" fill="currentColor" stroke="none" />
+    <path d="M7.4 8.2 L8.6 9.2 M12.6 8.2 L11.4 9.2 M7.4 12.6 L8.6 11.8 M12.6 12.6 L11.4 11.8" stroke-width="1.3" />
   {:else if nom === 'livre' || nom === 'lecture'}
     <path d="M12 6.5 C 10 5 7 4.5 3.5 5 V18.5 C 7 18 10 18.5 12 20 C 14 18.5 17 18 20.5 18.5 V5 C 17 4.5 14 5 12 6.5 Z" />
     <path d="M12 6.5 V20" />

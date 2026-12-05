@@ -296,6 +296,70 @@ const ATELIERS = {
     return { items: items.map(({ ligne, ...x }) => x) };
   },
 
+  reconnaitre(fiches, err) {
+    // « 🐜 la fourmi » → { emoji: '🐜', nom: 'la fourmi' } ; « des ailes (la chauve-souris aussi en a) » → { texte, pourquoi }
+    const RE_EMOJI = /^((?:\p{Extended_Pictographic}|\p{Emoji_Component})+)\s+(.+)$/u;
+    const objet = (x) => { const m = x.match(RE_EMOJI); return m ? { emoji: m[1], nom: m[2].trim() } : { emoji: null, nom: x.trim() }; };
+    const raison = (x) => { const m = x.match(/^(.*?)\s*\((.+)\)$/); return m ? { texte: m[1].trim(), pourquoi: m[2].trim() } : { texte: x.trim(), pourquoi: null }; };
+    const familles = [];
+    for (const f of fiches) {
+      const c = champs(f, err, { famille: 1, dans: '0-3', resume: 1, regle: '1-4', faux: '0-4', membres: '?', piege: '0-6' });
+      if (!c) continue;
+      if (!/^(un|une) \S/.test(c.famille)) err(f.ligne, `« Famille : ${c.famille} » : commencer par « un » ou « une » (un insecte)`);
+      const membres = (c.membres ?? '').split(',').map((x) => x.trim()).filter(Boolean).map((x) => ({ ...objet(x), ligne: f.ligne }));
+      const pieges = c.piege.map((x) => { const r = raison(x); return { ...objet(r.texte), pourquoi: r.pourquoi, ligne: f.ligne }; });
+      const faux = c.faux.map(raison);
+      for (const x of faux) if (!x.pourquoi) err(f.ligne, `« Faux : ${x.texte} » : mettre la preuve entre parenthèses (la chauve-souris aussi en a)`);
+      for (const x of [...c.regle, ...faux.map((y) => y.texte), ...membres.map((y) => y.nom), ...pieges.map((y) => y.nom)]) {
+        if (x.length > LONGUEUR.reponse) err(f.ligne, `réponse trop longue pour un téléphone (${x.length} caractères, ${LONGUEUR.reponse} au plus) : « ${x} »`);
+      }
+      for (const x of faux) if (c.regle.some((r) => sansAccent(r) === sansAccent(x.texte))) err(f.ligne, `« ${x.texte} » est à la fois Règle et Faux`);
+      familles.push({ niveau: f.niveau, theme: f.groupe ?? 'Divers', nom: c.famille, dans: c.dans, resume: c.resume, regles: c.regle, faux, membres, pieges, ligne: f.ligne });
+    }
+    doublons(familles, (x) => x.nom, err, 'famille');
+    const parNom = new Map(familles.map((x) => [x.nom, x]));
+    for (const x of familles) {
+      for (const d of x.dans) {
+        const p = parNom.get(d);
+        if (!p) err(x.ligne, `« Dans : ${d} » : cette famille n’existe pas dans le fichier`);
+        else if (p.theme !== x.theme) err(x.ligne, `« Dans : ${d} » : elle doit être dans le même thème (« ${x.theme} »)`);
+      }
+    }
+    // Toutes les familles plus larges (Dans, et les Dans des Dans), sans boucle
+    const parents = (x) => {
+      const vus = [];
+      const a = [...x.dans];
+      while (a.length) { const p = parNom.get(a.shift()); if (p && !vus.includes(p)) { vus.push(p); a.push(...p.dans); } }
+      return vus;
+    };
+    for (const x of familles) if (parents(x).includes(x)) err(x.ligne, `« Dans » tourne en rond depuis « ${x.nom} »`);
+    const parente = (a, b) => a === b || parents(a).includes(b) || parents(b).includes(a);
+    const tousMembres = (x) => familles.filter((y) => y === x || parents(y).includes(x)).flatMap((y) => y.membres);
+
+    for (const [theme, liste] of Object.entries(Object.groupBy(familles, (x) => x.theme))) {
+      // un même nom ne peut être membre que d'une famille du thème
+      doublons(liste.flatMap((x) => x.membres), (m) => sansAccent(m.nom), err, `membre du thème « ${theme} »`);
+      doublons(liste.flatMap((x) => x.regles.map((r) => ({ r, ligne: x.ligne }))), (y) => sansAccent(y.r), err, `règle du thème « ${theme} »`);
+      for (const x of liste) {
+        const autres = liste.filter((y) => !parente(x, y));
+        const membresAutres = autres.flatMap((y) => y.membres);
+        if (x.membres.length && tousMembres(x).length < 3) err(x.ligne, `« ${x.nom} » : il faut au moins 3 membres (les siens, ou ceux des familles qui sont « Dans » elle)`);
+        if (!x.membres.length && x.pieges.length) {
+          if (!liste.some((y) => parents(y).includes(x))) err(x.ligne, `« ${x.nom} » a des pièges mais ni membres ni familles « Dans » elle : ils ne servent à rien`);
+        }
+        for (const p of x.pieges) {
+          if (tousMembres(x).some((m) => sansAccent(m.nom) === sansAccent(p.nom))) err(x.ligne, `« Piège : ${p.nom} » est un membre de « ${x.nom} »`);
+          else if (!p.pourquoi && !membresAutres.some((m) => sansAccent(m.nom) === sansAccent(p.nom))) err(x.ligne, `« Piège : ${p.nom} » : mettre la raison entre parenthèses (elle a 8 pattes : c’est un arachnide)`);
+        }
+        // de quoi faire trois mauvaises réponses
+        const leurres = new Set([...x.pieges, ...membresAutres].map((m) => sansAccent(m.nom)));
+        if (tousMembres(x).length && leurres.size < 3) err(x.ligne, `« ${x.nom} » : il faut au moins 3 pièges ou membres d’autres familles du thème`);
+        if (x.faux.length + autres.reduce((n, y) => n + y.regles.length, 0) < 3) err(x.ligne, `« ${x.nom} » : il faut au moins 3 « Faux » (ou d’autres familles dans le thème)`);
+      }
+    }
+    return { familles: familles.map(({ ligne, membres, pieges, ...x }) => ({ ...x, membres: membres.map(({ ligne: _, ...m }) => m), pieges: pieges.map(({ ligne: _, ...m }) => m) })) };
+  },
+
   petitbac(fiches, err) {
     const categories = new Map();
     for (const f of fiches) {

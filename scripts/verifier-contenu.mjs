@@ -23,11 +23,11 @@ if (manquants.length) {
   console.log(manquants.slice(0, 10).map((m) => `  ${m}`).join('\n'));
 }
 
-const compte = (c) => (c.verbes ? c.verbes.length + c.phrases.length : null) ?? c.items?.length ?? c.mots?.length ?? c.pays?.length ?? c.groupes?.reduce((n, g) => n + g.phrases.length, 0) ?? c.categories?.reduce((n, x) => n + x.mots.length, 0) ?? 0;
+const compte = (c) => (c.verbes ? c.verbes.length + c.phrases.length : null) ?? c.items?.length ?? c.mots?.length ?? c.pays?.length ?? c.familles?.length ?? c.groupes?.reduce((n, g) => n + g.phrases.length, 0) ?? c.categories?.reduce((n, x) => n + x.mots.length, 0) ?? 0;
 console.log('\n✓ Contenu vérifié, aucun problème.\n');
 for (const [id, c] of Object.entries(contenu)) {
   if (id === 'lecture') continue;
-  const quoi = c.reglages ? 'réglages' : `${compte(c) + (c.dialogues?.length ?? 0)} ${c.categories ? 'mots' : 'questions'}`;
+  const quoi = c.reglages ? 'réglages' : `${compte(c) + (c.dialogues?.length ?? 0)} ${c.categories ? 'mots' : c.familles ? 'familles' : 'questions'}`;
   console.log(`  ${(c.titre || id).padEnd(16)} ${String(c.niveaux).padStart(2)} niveaux · ${quoi}`);
 }
 console.log(`  ${'Lecture'.padEnd(16)} ${contenu.lecture.textes.length} histoire${contenu.lecture.textes.length > 1 ? 's' : ''}\n`);

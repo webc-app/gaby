@@ -167,6 +167,22 @@ Exactement 3 questions. L’histoire ne rapporte que si les 3 réponses sont jus
 - **quisuisje.md** : 2 à 4 `Indice` (du plus vague au plus précis, 90 caractères au plus), `Bonne`, 3 `Mauvaise`,
   `Explication` facultative, en groupes (`### Animaux`). Les mauvaises réponses vont avec un des premiers indices,
   jamais avec le dernier. Trouvé avec tous les indices : la moitié du gain.
+- **reconnaitre.md** (Reconnaître) : une fiche par **famille**, rangée par niveau puis par thème (`### Animaux`).
+  `Famille` (avec son article : `un insecte`), `Résumé` (ce qu’il faut savoir, montré après une erreur),
+  1 à 4 `Règle` (un signe qui **suffit** à lui seul : `6 pattes`), 0 à 4 `Faux` (un signe qui ne suffit pas, avec la preuve
+  entre parenthèses : `des ailes (la chauve-souris aussi en a)`), `Membres` (séparés par des virgules, avec leur article
+  et un emoji facultatif : `🐜 la fourmi, le cloporte`), 0 à 6 `Piège` (ce qui ressemble sans en faire partie, avec la
+  raison entre parenthèses : `🕷️ l’araignée (elle a 8 pattes : c’est un arachnide)`), et 0 à 3 `Dans` (les familles plus
+  larges, du même thème : un coléoptère est `Dans : un insecte` ; le carré est `Dans : un rectangle` et `Dans : un losange`).
+  Les membres sont facultatifs : une famille peut n’avoir que ceux des familles qui sont « Dans » elle, ou aucun (les figures).
+  L’app en tire seule six sortes de questions : « Lequel est un insecte ? » (un membre, ou une famille plus petite :
+  « Lequel est un rectangle ? » → un carré), « La fourmi, c’est… », « À quoi est-on sûr que c’est un insecte ? »,
+  « « 6 pattes » : c’est forcément… », « La coccinelle est un coléoptère. C’est donc aussi… » et « Un carré est toujours… »
+  (où les familles plus petites sont les pièges : un rectangle n’est pas toujours un carré).
+  Un thème à part pour ce qui se recoupe : un trombone est à la fois un solide et attiré par l’aimant, donc `### L’aimant`
+  n’est pas dans `### La matière`.
+  Les mauvaises réponses viennent des pièges, des « Faux » et des autres familles du thème, jamais d’une famille parente.
+  Chaque règle doit donc trancher entre les familles du thème. À la deuxième chance, l’app dit pourquoi le choix est faux.
 - **petitbac.md** : un groupe par catégorie (`### Un animal`), un mot accepté par ligne (`- lion`), rangé au niveau où
   la catégorie arrive. L’app accepte un mot sans ses accents, au pluriel ou avec un article, et montre alors
   l’orthographe. Une lettre n’est demandée que si la catégorie a assez de mots qui commencent par elle
