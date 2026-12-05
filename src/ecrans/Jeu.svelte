@@ -574,9 +574,9 @@
              et ce qu'il reste pour monter. Un enfant trop fort pour le niveau 1 doit pouvoir monter tout de suite. -->
         <div class="niveau">
           <div class="ligne-niveau">
-            {#if mode !== 'aleatoire'}<button class="fleche" onclick={() => changerNiveau(-1)} disabled={info.niveau <= 1} aria-label="Niveau plus facile" title="Plus facile">‹</button>{/if}
+            {#if mode !== 'aleatoire'}<button class="fleche" onclick={() => changerNiveau(-1)} disabled={info.niveau <= 1} aria-label="Niveau plus facile" title="Plus facile"><svg viewBox="0 0 10 16" width="9" height="14" aria-hidden="true"><path d="M8 2 L2 8 L8 14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></button>{/if}
             <span class="nom-niveau"><strong>{#if info.niveau >= maxActif}{titreNiveau(info.niveau, maxActif)}{:else}Niveau {info.niveau}<span class="sur">&nbsp;sur {maxActif - 1}</span>{/if}</strong>{#if sensNiveau(info.niveau, maxActif)}<span class="sens">&nbsp;· {sensNiveau(info.niveau, maxActif)}</span>{/if}</span>
-            {#if mode !== 'aleatoire'}<button class="fleche" onclick={() => changerNiveau(1)} disabled={info.niveau >= maxActif} aria-label="Niveau plus difficile" title="Plus difficile">›</button>{/if}
+            {#if mode !== 'aleatoire'}<button class="fleche" onclick={() => changerNiveau(1)} disabled={info.niveau >= maxActif} aria-label="Niveau plus difficile" title="Plus difficile"><svg viewBox="0 0 10 16" width="9" height="14" aria-hidden="true"><path d="M2 2 L8 8 L2 14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></button>{/if}
             {#if combo >= 3}<span class="combo">🔥{combo}</span>{/if}
             <button class="bouton-chrono" class:actif={chrono} onclick={basculerChrono} aria-pressed={chrono}
               title={chrono ? 'Mode chrono : gains doublés. Touche pour l’arrêter' : 'Passer en mode chrono : gains doublés'}>
@@ -822,6 +822,8 @@
   .zone { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
   /* Colonne accrochée en haut : le bouton de l'atelier ne bouge jamais, seule la carte change de hauteur vers le bas */
   .paysage .zone { justify-content: flex-start; padding-top: 1.5rem; }
+  /* Tablette en portrait : la carte descend un peu, vers le premier tiers de l'écran (toujours au même endroit, quel que soit l'atelier) */
+  @media (orientation: portrait) and (min-width: 700px) { .zone { margin-top: clamp(1rem, 7vh, 5rem); } }
   /* Le bouton des ateliers, en haut à droite : l'atelier en cours et une flèche vers le tiroir */
   .bouton-atelier {
     appearance: none; cursor: pointer; flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 0.4rem; font: inherit; font-weight: 700;
@@ -943,6 +945,7 @@
     line-height: 1; background: rgba(255, 255, 255, 0.15); color: var(--texte); display: grid; place-items: center;
   }
   .fleche:disabled { opacity: 0.3; cursor: default; }
+  .fleche svg { display: block; } /* un dessin plutôt que ‹ › : un caractère ne se centre jamais tout à fait dans le rond */
   .barre span { flex: 1; height: 0.55rem; border-radius: 999px; background: rgba(255, 255, 255, 0.13); transition: background 0.3s; }
   .barre .plein { background: var(--c); }
   .combo { color: var(--orange); font-weight: 700; }
@@ -991,7 +994,8 @@
     border-radius: 999px; background: rgba(255, 255, 255, 0.12); color: var(--c);
   }
 
-  .choix { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+  /* les réponses ne s'étalent pas sur toute la largeur d'une grande carte (ordi, grande tablette) : des boutons à taille de doigt, groupés au centre */
+  .choix { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; width: 100%; max-width: 32rem; margin-inline: auto; }
   .horloge { display: flex; justify-content: center; }
   .visuel { display: flex; justify-content: center; }
   /* Capitales : le drapeau toujours à côté du nom du pays ; un nom long passe sur deux lignes, le drapeau reste à côté */

@@ -84,3 +84,16 @@ button { font: inherit; color: inherit; }
 @media (orientation: landscape) and (min-width: 700px) {
   #app { max-width: 62rem; padding-inline: 1.5rem; }
 }
+
+/* Tablette en portrait : un peu plus large, et de l'air en haut (sinon tout colle au bord) */
+@media (orientation: portrait) and (min-width: 700px) {
+  #app { max-width: 40rem; padding-top: calc(env(safe-area-inset-top) + 1.75rem); }
+}
+
+/* Ordinateur à grand écran (souris, pas tactile) : on le regarde de plus loin qu'une tablette.
+   Tout grandit d'un coup (les tailles sont en rem) et l'app prend plus de largeur ; la tablette ne change pas. */
+@media (min-width: 1300px) and (min-height: 760px) and (hover: hover) and (pointer: fine) {
+  html { font-size: 18px; }
+  body { font-size: 19px; }
+  #app { max-width: 64rem; }
+}
