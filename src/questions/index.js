@@ -43,14 +43,14 @@ export const matieres = [...jeux, ...defis, lecture];
 // Aléatoire n'est pas un atelier à part : il pioche dans « aleatoires ». Il a quand même son nom, son niveau et sa ligne.
 export const ALEATOIRE = { id: 'aleatoire', nom: 'Aléatoire', description: 'Un peu de tout, mélangé', couleur: '#ffffff' };
 
-// Le tiroir des ateliers, rangés par matière comme à l'école
+// Le tiroir des ateliers, rangés par matière comme à l'école (la conjugaison est dans Français).
+// Chaque rubrique a sa propre icône (`Icone.svelte`), dans la couleur de son premier atelier.
 export const rubriques = [
-  { titre: 'Maths', ateliers: [tables, divisions, calcul, nombres, mesures, problemes, heure] },
-  { titre: 'Français', ateliers: [dictee, grammaire, vocabulaire, synonymes, homophones] },
-  { titre: 'Conjugaison', ateliers: [present, futur, conjugaison, passeCompose] },
-  { titre: 'Anglais', ateliers: [anglais] },
-  { titre: 'Découvertes', ateliers: [capitales, drapeaux, culture, reconnaitre, route, echecs, lecture] },
-  { titre: 'Jeux', ateliers: [intrus, suites, anagrammes, compte, devinettes, quisuisje, petitbac] },
+  { titre: 'Maths', icone: 'maths', ateliers: [tables, divisions, calcul, nombres, mesures, problemes, heure] },
+  { titre: 'Français', icone: 'francais', ateliers: [dictee, grammaire, vocabulaire, synonymes, homophones, present, futur, conjugaison, passeCompose] },
+  { titre: 'Anglais', icone: 'anglais', ateliers: [anglais] },
+  { titre: 'Découvertes', icone: 'decouvertes', ateliers: [capitales, drapeaux, culture, reconnaitre, route, echecs, lecture] },
+  { titre: 'Jeux', icone: 'jeux', ateliers: [intrus, suites, anagrammes, compte, devinettes, quisuisje, petitbac] },
 ];
 
 export const trouverMatiere = (id) => matieres.find((m) => m.id === id) ?? matieres[0];

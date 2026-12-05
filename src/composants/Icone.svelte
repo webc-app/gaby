@@ -150,6 +150,25 @@
     <path d="M12 3.5 C 16.7 3.5 20.5 6.6 20.5 10.5 C 20.5 14.4 16.7 17.5 12 17.5 C 11.3 17.5 10.6 17.4 9.9 17.3 L 5.5 20 L 6.5 15.6 C 4.6 14.3 3.5 12.5 3.5 10.5 C 3.5 6.6 7.3 3.5 12 3.5 Z" />
     <path d="M10 8.6 C 10 7.4 10.9 6.6 12 6.6 C 13.1 6.6 14 7.4 14 8.4 C 14 9.8 12 10 12 11.6" />
     <circle cx="12" cy="14.2" r="1" fill="currentColor" stroke="none" />
+  {:else if nom === 'maths'}
+    <!-- les quatre opérations -->
+    <path d="M7 3.5 V10.5 M3.5 7 H10.5 M13.5 7 H20.5 M4.5 14.5 L9.5 19.5 M9.5 14.5 L4.5 19.5 M13.5 17 H20.5" />
+    <circle cx="17" cy="13.8" r="1.25" fill="currentColor" stroke="none" />
+    <circle cx="17" cy="20.2" r="1.25" fill="currentColor" stroke="none" />
+  {:else if nom === 'francais'}
+    <!-- un crayon qui écrit -->
+    <path d="M4 20 L5 15.5 L15.5 5 A2.1 2.1 0 0 1 18.5 8 L8 18.5 Z M13.5 7 L16.5 10" />
+    <path d="M13 20 H20" />
+  {:else if nom === 'decouvertes'}
+    <!-- une boussole -->
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M15.6 8.4 L13.3 13.3 L8.4 15.6 L10.7 10.7 Z" fill="currentColor" />
+  {:else if nom === 'jeux'}
+    <!-- une manette -->
+    <path d="M7 8 H17 C 19.5 8 21 10 21 13 C 21 16 19.7 18 18 18 C 16.5 18 15.8 16 14.5 16 H9.5 C 8.2 16 7.5 18 6 18 C 4.3 18 3 16 3 13 C 3 10 4.5 8 7 8 Z" />
+    <path d="M7.5 10.8 V14.2 M5.8 12.5 H9.2" />
+    <circle cx="16" cy="11.6" r="1.1" fill="currentColor" stroke="none" />
+    <circle cx="17.6" cy="13.8" r="1.1" fill="currentColor" stroke="none" />
   {:else if nom === 'ecouter'}
     <path d="M4 9.5 H7.5 L12 5.5 V18.5 L7.5 14.5 H4 Z" />
     <path d="M15.5 9 C 16.7 10.6 16.7 13.4 15.5 15 M18.3 6.5 C 20.8 9.6 20.8 14.4 18.3 17.5" />
