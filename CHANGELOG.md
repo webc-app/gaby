@@ -2,6 +2,15 @@
 
 Les changements visibles, version par version. Le détail est dans l'historique git.
 
+## 1.2.0 (2026-12-06)
+
+- **Un nouvel atelier, Reconnaître** (dans Découvertes, 31 ateliers en tout) : à quoi on reconnaît à coup sûr un insecte,
+  un oiseau, un fruit… avec les pièges qui ressemblent sans en faire partie (l'araignée n'est pas un insecte).
+- **Une liste des ateliers plus lisible** : les rubriques s'écrivent comme des mots ordinaires, avec une seule icône
+  chacune et, repliées, leur nombre d'ateliers (« 7 ateliers »). La conjugaison est maintenant dans Français.
+- **Plus d'air** : sur un grand écran d'ordinateur, tout est un peu plus grand ; sur tablette en portrait, l'écran
+  est plus large et ne colle plus au bord du haut. Les réponses restent groupées au centre de la carte.
+
 ## 1.1.0 (2026-11-30)
 
 - **Une rubrique Jeux, 7 nouveaux ateliers** (30 en tout) :
